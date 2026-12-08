@@ -126,7 +126,7 @@ internal static class Broker
                             string started = session.Start(request.Source, request.Destination);
                             lastError = "";
                             reply = new(true, started, started == "existing" ? "Observing an existing connection; Stop will leave it running." :
-                                "Sharing is configured. Open a website on the cabled device to verify internet access.");
+                                "Sharing enabled");
                             break;
                         case "stop":
                         case "recover":

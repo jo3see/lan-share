@@ -37,7 +37,7 @@ public static class NetworkInventory
         }).ToArray();
     public static NetworkInterface Find(Guid id) => NetworkInterface.GetAllNetworkInterfaces()
         .FirstOrDefault(n => Guid.TryParse(n.Id, out var parsed) && parsed == id)
-        ?? throw new InvalidOperationException("The cable adapter is missing. Reconnect it and retry.");
+        ?? throw new InvalidOperationException("The selected network adapter is missing. Reconnect it and retry.");
 }
 public sealed class WindowsNetwork : ISharingBackend
 {
@@ -70,10 +70,8 @@ public sealed class WindowsNetwork : ISharingBackend
     public void ValidatePair(Guid source, Guid destination)
     {
         var adapters = NetworkInventory.Read();
-        if (source == destination ||
-            !adapters.Any(a => a.Id == source && AdapterChoices.IsUsableSource(a)) ||
-            !adapters.Any(a => a.Id == destination && a.Physical && a.Ethernet && a.Connected))
-            throw new InvalidOperationException("Connect this laptop to Wi-Fi and plug the cable into a separate Ethernet adapter and device.");
+        if (!InternetSources.CanSharePair(adapters.FirstOrDefault(a=>a.Id==source),adapters.FirstOrDefault(a=>a.Id==destination)))
+            throw new InvalidOperationException("Choose a connected internet source and a separate Ethernet destination.");
     }
     public Snapshot Read(Guid destination)
     {

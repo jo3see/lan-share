@@ -9,8 +9,27 @@ public sealed record PhoneSettings(Guid InterfaceId,string Profile)
 {
     public static string DirectoryPath=>Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"TetherNest");
     static string FilePath=>Path.Combine(DirectoryPath,"iphone.json");
-    public static PhoneSettings? Load(){try{return JsonSerializer.Deserialize<PhoneSettings>(File.ReadAllText(FilePath));}catch{return null;}}
-    public void Save(){Directory.CreateDirectory(DirectoryPath);File.WriteAllText(FilePath,JsonSerializer.Serialize(this));}
+    public static PhoneSettings? Load()
+    {
+        try
+        {
+            using var combined = PhoneLinkStore.Current.Read();
+            return combined?.Hotspot ?? JsonSerializer.Deserialize<PhoneSettings>(File.ReadAllText(FilePath));
+        }
+        catch { return null; }
+    }
+
+    public void Save()
+    {
+        using var combined = PhoneLinkStore.Current.Read();
+        if (combined != null)
+        {
+            PhoneLinkStore.Current.Write(this, combined.Key, combined.ProtectedIdentity);
+            return;
+        }
+        Directory.CreateDirectory(DirectoryPath);
+        File.WriteAllText(FilePath, JsonSerializer.Serialize(this));
+    }
 }
 public sealed class PhoneBackend(PhoneSettings settings):IPhoneConnectionBackend
 {
@@ -48,7 +67,7 @@ public sealed class PhoneBackend(PhoneSettings settings):IPhoneConnectionBackend
         } finally {
             var failures=new List<Exception>();
             foreach(var radio in radios)try {await Set(radio.Radio,RadioState.On);}catch(Exception e){failures.Add(e);}
-            if(failures.Count>0)throw new InvalidOperationException("Bluetooth needs restoration. Use Restore Bluetooth, or turn it on in Windows Settings.",failures[0]);
+            if(failures.Count>0)throw new InvalidOperationException("Bluetooth needs restoration. Use Settings → Advanced → Bluetooth troubleshooting, or turn Bluetooth on in Windows Settings.",failures[0]);
             File.Delete(RadioJournal);
         }
         // Give the existing phone connection and its three-second automation time to run.
@@ -57,7 +76,7 @@ public sealed class PhoneBackend(PhoneSettings settings):IPhoneConnectionBackend
     public async Task Join(string profile,CancellationToken token)
     {
         using var wifi=new WifiNative();
-        if(!wifi.Profiles().Any(p=>p.InterfaceId==settings.InterfaceId&&p.Name==profile))throw new InvalidOperationException("This Wi-Fi profile is no longer saved. Connect once in Windows Settings, then choose it in iPhone setup.");
+        if(!wifi.Profiles().Any(p=>p.InterfaceId==settings.InterfaceId&&p.Name==profile))throw new InvalidOperationException("This Wi-Fi profile is no longer saved. Connect once in Windows Settings, then select it again.");
         var original=wifi.Current(settings.InterfaceId);
         for(int attempt=0;attempt<4;attempt++){
             token.ThrowIfCancellationRequested();
@@ -66,21 +85,8 @@ public sealed class PhoneBackend(PhoneSettings settings):IPhoneConnectionBackend
             wifi.Connect(new(settings.InterfaceId,profile));
             for(int i=0;i<20;i++){await Task.Delay(500,token);if(wifi.Current(settings.InterfaceId)==profile)return;}
         }
-        throw new InvalidOperationException("The iPhone hotspot did not connect. Check the phone is nearby and the imported Bluetooth trigger is enabled.");
+        throw new InvalidOperationException("The saved Wi-Fi network did not connect. Check it is available; for iPhone, check the hotspot automation is enabled.");
     }
-    public async Task<bool> VerifyInternet(CancellationToken token)
-    {
-        // Bind HTTPS sockets to this Wi-Fi interface's address. Do not certify a VPN/other adapter's internet.
-        var adapter=NetworkInventory.Find(settings.InterfaceId);
-        var local=adapter.GetIPProperties().UnicastAddresses.FirstOrDefault(a=>a.Address.AddressFamily==AddressFamily.InterNetwork&&!a.Address.ToString().StartsWith("169.254."))?.Address;
-        if(local==null||CurrentProfile()!=settings.Profile)return false;
-        using var handler=new SocketsHttpHandler{UseProxy=false,AllowAutoRedirect=false,ConnectCallback=async(context,ct)=>{
-            var socket=new Socket(AddressFamily.InterNetwork,SocketType.Stream,ProtocolType.Tcp);
-            try{socket.SetSocketOption(SocketOptionLevel.IP,(SocketOptionName)31 /* Windows IP_UNICAST_IF */,IPAddress.HostToNetworkOrder(adapter.GetIPProperties().GetIPv4Properties().Index));socket.Bind(new IPEndPoint(local,0));await socket.ConnectAsync(context.DnsEndPoint,ct);return new NetworkStream(socket,true);}catch{socket.Dispose();throw;}
-        }};
-        using var client=new HttpClient(handler){Timeout=TimeSpan.FromSeconds(10)};
-        try{using var response=await client.GetAsync("https://www.gstatic.com/generate_204",token);
-            return response.StatusCode==HttpStatusCode.NoContent&&CurrentProfile()==settings.Profile;
-        }catch(OperationCanceledException)when(!token.IsCancellationRequested){return false;}catch(HttpRequestException){return false;}
-    }
+    public async Task<bool> VerifyInternet(CancellationToken token) =>
+        CurrentProfile()==settings.Profile && await InternetProbe.Verify(settings.InterfaceId,token) && CurrentProfile()==settings.Profile;
 }

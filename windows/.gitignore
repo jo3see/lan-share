@@ -1,6 +1,5 @@
 **/bin/
 **/obj/
-out/
-.build/
-
-/out-next/
+/.build/
+/out/
+/out-*/

@@ -1,8 +1,13 @@
 # TetherNest / LAN Share
 
-**TetherNest Rev 0.1 for Windows is an early beta.** Native Windows ARM64 and x64 portable packages are published as a GitHub prerelease. See the [Windows guide](windows/README.md), [iPhone setup](docs/setup/iphone-setup.md), and [release notes](docs/releases/tethernest-v0.1.0-beta.1.md).
+**TetherNest Rev 0.2 for Windows** is available as a [GitHub prerelease](https://github.com/jo3see/lan-share/releases/tag/tethernest-v0.2.0-beta.1), with separate portable downloads for Intel/AMD x64 and Windows on Arm ARM64. This version includes the **File / Settings / About** menu, a tray icon, an in-window Settings page, and support for a compatible TetherNest Companion iPhone build.
 
-The original macOS LAN Share application and its history remain below. This checkpoint does not implement Rev 0.2 tray or automatic-connect features.
+- [Windows setup and build guide](windows/README.md)
+- [Rev 0.2 release notes](docs/releases/tethernest-v0.2.0-beta.1.md)
+- [Windows development handoff](docs/windows-development-handoff.md)
+- [Older Rev 0.1 Windows beta](https://github.com/jo3see/lan-share/releases/tag/tethernest-v0.1.0-beta.1)
+
+The original macOS LAN Share instructions are below.
 
 ---
 # LAN Share
