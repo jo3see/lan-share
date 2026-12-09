@@ -1,6 +1,6 @@
 # Rev 0.2 development history
 
-These notes describe successive intermediate builds. See the [published Rev 0.2 checkpoint](tethernest-v0.2.0-beta.1.md) for current behavior and the [development handoff](../windows-development-handoff.md) for the complete Windows map.
+These notes describe successive intermediate builds. See the [published Rev 0.2 checkpoint](tethernest-v0.2.0-beta.1.md) for current behavior and the [Windows guide](../../windows/README.md) for setup and build instructions.
 
 
 The window closes to the notification area. Double-click the tray icon or use Open TetherNest to return; File > Exit or the tray Exit command fully quits. A second launch reopens the existing instance.

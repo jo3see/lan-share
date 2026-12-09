@@ -4,7 +4,6 @@
 
 - [Windows setup and build guide](windows/README.md)
 - [Rev 0.2 release notes](docs/releases/tethernest-v0.2.0-beta.1.md)
-- [Windows development handoff](docs/windows-development-handoff.md)
 - [Older Rev 0.1 Windows beta](https://github.com/jo3see/lan-share/releases/tag/tethernest-v0.1.0-beta.1)
 
 The original macOS LAN Share instructions are below.

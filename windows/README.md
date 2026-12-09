@@ -64,4 +64,4 @@ Run the test executable for your architecture from an interactive Windows sessio
 
 The no-argument run exercises the simulated and nonmutating checks. The optional `--phone-inspect` mode reads local network and Bluetooth state and makes a test HTTPS request. Run it locally before sharing a redacted summary. The optional PNG argument uses a normal widget instance and its normal startup path, so use an isolated test session if a phone or recovery record is configured.
 
-See the [development handoff](../docs/windows-development-handoff.md) for implementation entry points and the hardware test order.
+See the [validation record](../docs/validation/rev0.2-windows.md) for completed checks and remaining hardware tests.
